@@ -1,3 +1,4 @@
+# Windows-only manual release publish workflow for PCL_Moli
 name: Release publish (Windows)
 
 permissions:

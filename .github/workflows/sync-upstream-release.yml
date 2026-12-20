@@ -1,3 +1,4 @@
+# Daily upstream Release/Beta tag sync & Windows auto-release workflow for PCL_Moli
 name: Sync Upstream Release & Publish (Windows)
 
 permissions:
