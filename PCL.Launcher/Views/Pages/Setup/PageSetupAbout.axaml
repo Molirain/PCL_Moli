@@ -39,7 +39,7 @@
                                 CornerRadius="17"
                                 VerticalAlignment="Center"
                                 IsHitTestVisible="{Binding IsLogoClickEnabled}"
-                                Source="avares://PCL.Launcher/Assets/Images/Heads/Logo-CE.png"
+                                Source="avares://PCL.Launcher/Assets/Images/Heads/Logo.png"
                                 PointerPressed="ImgPCLLogo_PointerPressed" />
 
                     <ui:MyListItem Grid.Row="0"

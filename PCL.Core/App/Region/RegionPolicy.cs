@@ -19,7 +19,8 @@ public sealed record RegionSignals(
 
 public sealed record RegionAssessment(RegionClassification Classification, string Reason)
 {
-    public bool IsRestricted => Classification == RegionClassification.Mainland;
+    // PCL_Moli: 解除中国大陆地区下载、补全与整合包安装限制
+    public bool IsRestricted => false;
 }
 
 public static class RegionPolicy

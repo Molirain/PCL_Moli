@@ -70,9 +70,9 @@ public static class Lang
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
 
         if (ApplicationRuntime.GetService<ILocalizationBackend>()?.TryFindResource(key) is { } text)
-            return text;
+            return MoliBrandRewriter.Rewrite(key, text);
         if (_LifecycleSafeFindResource(key) is string fallbackText)
-            return fallbackText;
+            return MoliBrandRewriter.Rewrite(key, fallbackText);
 
 #if DEBUG
         return $"!{key}!";

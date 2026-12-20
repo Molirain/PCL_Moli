@@ -1,4 +1,4 @@
-name: Build (CI)
+name: Build (CI - Windows)
 
 permissions:
   contents: read
@@ -34,22 +34,6 @@ jobs:
             runner: windows-latest
             rid: win-arm64
             platform: ARM64
-          - target: linux_x64
-            runner: ubuntu-latest
-            rid: linux-x64
-            platform: x64
-          - target: linux_ARM64
-            runner: ubuntu-24.04-arm
-            rid: linux-arm64
-            platform: ARM64
-          - target: macos_ARM64
-            runner: macos-latest
-            rid: osx-arm64
-            platform: ARM64
-          - target: macos_x64
-            runner: macos-latest
-            rid: osx-x64
-            platform: x64
 
     uses: ./.github/workflows/reusable-build.yml
     with:
@@ -63,16 +47,15 @@ jobs:
     secrets: inherit
 
   test:
-    name: test (${{ matrix.os }})
+    name: test (windows-latest)
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ ubuntu-latest, windows-latest, macos-latest ]
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Verify PCL_Moli patches
+        run: python scripts/moli/verify_moli_patches.py
 
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0

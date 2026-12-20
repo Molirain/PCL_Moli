@@ -104,7 +104,7 @@ public partial class PageSetupUpdateViewModel : ViewModelBase
 
     public void Reload()
     {
-        CurrentVersionText = "PCL CE " + VersionNameFormat(LauncherCommon.VersionBaseName);
+        CurrentVersionText = "PCL_Moli " + VersionNameFormat(LauncherCommon.VersionBaseName);
         MirrorChyanKey = Config.Update.MirrorChyanKey;
         UpdateModeIndex = Math.Clamp((int)Config.Update.UpdateMode, 0, 3);
         SetUpdateButtonState(InstallButtonState);
@@ -139,7 +139,7 @@ public partial class PageSetupUpdateViewModel : ViewModelBase
             var version = await Task.Run(() =>
                 UpdateManager.remoteServer.GetLatestVersion(channel, arch));
             _latestVersion = version;
-            UpdateNameText = "PCL CE " + VersionNameFormat(version.VersionName);
+            UpdateNameText = "PCL_Moli " + VersionNameFormat(version.VersionName);
             _changelogSummary = ExtractSummary(version.Changelog);
             OnPropertyChanged(nameof(ChangelogText));
 
@@ -293,7 +293,7 @@ public partial class PageSetupUpdateViewModel : ViewModelBase
     public static void OpenReleasesPage()
     {
         Basics.OpenPath(
-            "https://github.com/PCL-Community/PCL2-CE/releases/v"
+            "https://github.com/Molirain/PCL_Moli/releases/tag/v"
             + LauncherCommon.VersionBaseName);
     }
 

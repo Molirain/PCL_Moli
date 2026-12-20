@@ -11,7 +11,7 @@ public class RegionPolicyTest
     {
         var result = RegionPolicy.Evaluate(Signals("CN", "China Standard Time"));
         Assert.AreEqual(RegionClassification.Mainland, result.Classification);
-        Assert.IsTrue(result.IsRestricted);
+        Assert.IsFalse(result.IsRestricted);
     }
 
     [TestMethod]

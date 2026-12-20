@@ -45,4 +45,54 @@ public static class UpdateHelper
         if (File.Exists(backup)) File.Delete(backup); // 删除备份文件
         return lastEx;
     }
+
+    /// <summary>
+    /// 使用解压后的新版本目录覆盖目标安装目录（保留用户数据目录如 PCL/ 与 .minecraft/）。
+    /// </summary>
+    public static Exception? ReplaceDirectory(string sourceDir, string targetDir)
+    {
+        try
+        {
+            sourceDir = Path.GetFullPath(sourceDir);
+            targetDir = Path.GetFullPath(targetDir);
+            Directory.CreateDirectory(targetDir);
+
+            foreach (var sourceFile in Directory.EnumerateFiles(sourceDir, "*", SearchOption.AllDirectories))
+            {
+                var relativePath = Path.GetRelativePath(sourceDir, sourceFile);
+                var destinationFile = Path.Combine(targetDir, relativePath);
+                var destinationParent = Path.GetDirectoryName(destinationFile);
+                if (!string.IsNullOrEmpty(destinationParent))
+                    Directory.CreateDirectory(destinationParent);
+
+                CopyWithRetry(sourceFile, destinationFile);
+            }
+
+            return null;
+        }
+        catch (Exception ex)
+        {
+            return ex;
+        }
+    }
+
+    private static void CopyWithRetry(string sourceFile, string destinationFile)
+    {
+        Exception? last = null;
+        for (var attempt = 0; attempt < 15; attempt++)
+        {
+            try
+            {
+                File.Copy(sourceFile, destinationFile, overwrite: true);
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                last = ex;
+                Thread.Sleep(250);
+            }
+        }
+
+        throw last ?? new IOException($"无法覆盖更新文件：{destinationFile}");
+    }
 }

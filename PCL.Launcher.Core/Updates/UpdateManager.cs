@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO.Compression;
 using PCL.Core.App;
 using PCL.Core.App.Localization;
 using PCL.Core.IO;
@@ -15,17 +16,7 @@ public static class UpdateManager
     public static UpdatesWrapperModel remoteServer = new(
         new List<IUpdateSource>
         {
-            new UpdatesMirrorChyanModel(),
-            new UpdatesRandomModel(
-            [
-                new UpdatesMinioModel("https://s3.pysio.online/pcl2-ce/", "Pysio"),
-                new UpdatesMinioModel(
-                    "https://staticassets.naids.com/resources/pclce/",
-                    "Naids")
-            ]),
-            new UpdatesMinioModel(
-                "https://github.com/PCL-Community/PCL2_CE_Server/raw/main/",
-                "GitHub")
+            new UpdatesGitHubReleaseModel("Molirain", "PCL_Moli")
         });
 
     public static Loading.LoaderCombo<JsonObject>? updateLoader;
@@ -111,7 +102,7 @@ public static class UpdateManager
         var dlTargetPath = Path.Combine(
             LauncherPaths.ExecutableDirectory,
             "PCL",
-            "Plain Craft Launcher Community Edition.exe");
+            "PCL_Moli_Update.zip");
         LauncherCommon.RunInNewThread(() =>
         {
             try
@@ -121,7 +112,7 @@ public static class UpdateManager
                     SystemInfo.IsArm64System ? UpdateArch.Arm64 : UpdateArch.X64
                 );
 
-                Files.WriteAllText($"{LauncherPaths.Temp}CEUpdateLog.md", version.Changelog);
+                Files.WriteAllText($"{LauncherPaths.Temp}MoliUpdateLog.md", version.Changelog);
                 LauncherCommon.Log(
                     $"[Update] 远程最新版本: {version.VersionName}, 当前版本: {LauncherCommon.VersionBaseName}");
                 if (!(SemVer.Parse(version.VersionName)
@@ -158,8 +149,9 @@ public static class UpdateManager
                         Lang.Text("Update.Task.Check"),
                         _ =>
                         {
+                            if (string.IsNullOrWhiteSpace(version.Sha256)) return;
                             var curHash = Files.GetFileSha256(dlTargetPath);
-                            if ((curHash ?? "") != (version.Sha256 ?? ""))
+                            if (!string.Equals(curHash, version.Sha256, StringComparison.OrdinalIgnoreCase))
                                 throw new Exception(
                                     Lang.Text(
                                         "Update.Error.Sha256Mismatch",
@@ -248,25 +240,49 @@ public static class UpdateManager
     {
         try
         {
-            var fileName = Path.Combine(
+            var zipPath = Path.Combine(
                 LauncherPaths.ExecutableDirectory,
                 "PCL",
-                "Plain Craft Launcher Community Edition.exe");
-            if (!File.Exists(fileName))
+                "PCL_Moli_Update.zip");
+            if (!File.Exists(zipPath))
             {
-                LauncherCommon.Log("[System] 更新失败：未找到更新文件");
+                LauncherCommon.Log("[System] 更新失败：未找到更新包");
                 return;
             }
 
-            // id old new restart
+            var stagingDir = Path.Combine(
+                LauncherPaths.ExecutableDirectory,
+                "PCL",
+                "UpdateStaging");
+            if (Directory.Exists(stagingDir))
+                Directory.Delete(stagingDir, true);
+            Directory.CreateDirectory(stagingDir);
+            ZipFile.ExtractToDirectory(zipPath, stagingDir, overwriteFiles: true);
+
+            var exeName = Basics.ExecutableName;
+            var stagedExe = Path.Combine(stagingDir, exeName);
+            if (!File.Exists(stagedExe))
+                stagedExe = Path.Combine(stagingDir, "PCL.Launcher.exe");
+            if (!File.Exists(stagedExe))
+                stagedExe = Directory.GetFiles(stagingDir, "*.exe", SearchOption.TopDirectoryOnly)
+                    .FirstOrDefault() ?? string.Empty;
+            if (string.IsNullOrEmpty(stagedExe) || !File.Exists(stagedExe))
+            {
+                LauncherCommon.Log("[System] 更新失败：更新包内未找到可执行文件");
+                return;
+            }
+
+            var targetExeName = Path.GetFileName(stagedExe);
+            // update_dir pid targetDir stagingDir restart exeName zipPath
             var text =
-                $"update {Environment.ProcessId} \"{Basics.ExecutablePath}\" \"{fileName}\" {(triggerRestart ? "true" : "false")}";
+                $"update_dir {Environment.ProcessId} \"{LauncherPaths.ExecutableDirectory}\" \"{stagingDir}\" {(triggerRestart ? "true" : "false")} \"{targetExeName}\" \"{zipPath}\"";
             LauncherCommon.Log("[System] 更新程序启动，参数：" + text);
             Process.Start(
-                new ProcessStartInfo(fileName)
+                new ProcessStartInfo(stagedExe)
                 {
                     WindowStyle = ProcessWindowStyle.Hidden,
                     CreateNoWindow = true,
+                    WorkingDirectory = stagingDir,
                     Arguments = text
                 });
             if (triggerRestartAndByEnd)
@@ -291,31 +307,40 @@ public static class UpdateManager
     /// <summary>确保 PathTemp 下的 Latest.exe 是最新正式版的 PCL，它会被用于整合包打包。 如果不是，则下载一个。</summary>
     internal static void DownloadLatestPcl(Loading.LoaderBase? loaderToSyncProgress = null)
     {
-        // 注意：如果要自行实现这个功能，请换用另一个文件路径，以免与官方版本冲突
         var latestPclPath = Path.Combine(LauncherPaths.Temp, "CE-Latest.exe");
+        var latestZipPath = Path.Combine(LauncherPaths.Temp, "Moli-Latest.zip");
         var target = remoteServer.GetLatestVersion(
             UpdateSourceChannel.Stable,
             SystemInfo.IsArm64System ? UpdateArch.Arm64 : UpdateArch.X64);
         if (target is null)
             throw new Exception(Lang.Text("Update.Error.UnableToGetUpdate"));
-        if (File.Exists(latestPclPath)
-            && (Files.GetFileSha256(latestPclPath) ?? "") == (target.Sha256 ?? ""))
+        if (File.Exists(latestZipPath)
+            && File.Exists(latestPclPath)
+            && !string.IsNullOrWhiteSpace(target.Sha256)
+            && string.Equals(Files.GetFileSha256(latestZipPath), target.Sha256, StringComparison.OrdinalIgnoreCase))
         {
-            LauncherCommon.Log("[System] 最新版 PCL CE 已存在，跳过下载");
-            return;
-        }
-
-        if ((Files.GetFileSha256(Basics.ExecutablePath) ?? "")
-            == (target.Sha256 ?? "")) // 正在使用的版本符合要求，直接拿来用
-        {
-            Files.CopyFile(Basics.ExecutablePath, latestPclPath);
+            LauncherCommon.Log("[System] 最新版 PCL_Moli 已存在，跳过下载");
             return;
         }
 
         var loaders = remoteServer.GetDownloadLoader(
             UpdateSourceChannel.Stable,
             SystemInfo.IsArm64System ? UpdateArch.Arm64 : UpdateArch.X64,
-            latestPclPath);
+            latestZipPath);
+        loaders.Add(
+            new Loading.LoaderTask<int, int>(
+                Lang.Text("Update.Task.ApplyFile"),
+                _ =>
+                {
+                    using var zip = ZipFile.OpenRead(latestZipPath);
+                    var entry = zip.Entries.FirstOrDefault(x =>
+                            x.Name.Equals("PCL.Launcher.exe", StringComparison.OrdinalIgnoreCase))
+                        ?? zip.Entries.FirstOrDefault(x =>
+                            x.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase));
+                    if (entry is null)
+                        throw new Exception(Lang.Text("Update.Error.FileNotFound"));
+                    entry.ExtractToFile(latestPclPath, true);
+                }));
         var loader =
             new Loading.LoaderCombo<int>(Lang.Text("Update.Task.DownloadLatestStable"), loaders)
             {

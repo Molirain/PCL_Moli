@@ -22,6 +22,12 @@ public sealed class UpdateService : GeneralService
     {
         var args = Basics.CommandLineArguments;
 
+        if (args is ["update_dir", _, _, _, _, _, _])
+        {
+            RunDirectoryUpdate(args);
+            return;
+        }
+
         if (args is not ["update", _, _, _, _])
         {
             switch (args)
@@ -29,15 +35,21 @@ public sealed class UpdateService : GeneralService
                 case ["update_finished", _]:
                 {
                     var toDelete = args[1];
-                    File.Delete(toDelete);
+                    if (File.Exists(toDelete)) File.Delete(toDelete);
                     Context.Debug("更新来源文件已删除");
+                    break;
+                }
+                case ["update_dir_finished", _, _]:
+                {
+                    CleanupDirectoryUpdate(args[1], args[2]);
+                    Context.Debug("更新暂存目录与安装包已清理");
                     break;
                 }
                 case ["update_failed", _]:
                 {
                     var reason = args[1];
                     Context.Error(
-                        $"更新失败: {reason}\n你可以手动将 exe 文件替换为 PCL CE 目录中的新版本"
+                        $"更新失败: {reason}\n你可以手动下载 PCL_Moli 新版压缩包并解压覆盖当前目录"
                         + $"或再次尝试更新，若再次尝试仍然失败，请尽快反馈这个问题");
                     break;
                 }
@@ -94,5 +106,80 @@ public sealed class UpdateService : GeneralService
         }
 
         Context.RequestExit();
+    }
+
+    private static void RunDirectoryUpdate(string[] args)
+    {
+        try
+        {
+            Context.Info("开始目录覆盖更新");
+            Lifecycle.PendingLogDirectory = Path.Combine(Paths.Data, "Log");
+            Lifecycle.PendingLogFileName = "LastPending_Update.log";
+
+            var oldProcessId = args[1].Convert<int>();
+            try
+            {
+                var oldProcess = Process.GetProcessById(oldProcessId);
+                Context.Debug($"正在等待旧版本进程退出: {oldProcessId}");
+                oldProcess.WaitForExit();
+            }
+            catch
+            {
+                /* ignored */
+            }
+
+            var targetDir = args[2];
+            var stagingDir = args[3];
+            var restart = args[4].Convert<bool>();
+            var exeName = args[5];
+            var zipPath = args[6];
+
+            var ex = UpdateHelper.ReplaceDirectory(stagingDir, targetDir);
+            if (ex is null) Context.Trace("目录覆盖更新完成");
+            else Context.Error("目录覆盖更新出错", ex);
+
+            if (restart)
+            {
+                var targetExe = Path.Combine(targetDir, exeName);
+                var restartArgs = ex is null
+                    ? $"update_dir_finished \"{stagingDir}\" \"{zipPath}\""
+                    : $"update_failed \"{ex.Message}\"";
+                Context.Debug($"重启中，使用参数: {restartArgs}");
+                Process.Start(new ProcessStartInfo(targetExe)
+                {
+                    WorkingDirectory = targetDir,
+                    Arguments = restartArgs
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            Context.Error("目录覆盖更新过程出错", ex);
+        }
+
+        Context.RequestExit();
+    }
+
+    private static void CleanupDirectoryUpdate(string stagingDir, string zipPath)
+    {
+        try
+        {
+            if (Directory.Exists(stagingDir))
+                Directory.Delete(stagingDir, true);
+        }
+        catch
+        {
+            /* ignored */
+        }
+
+        try
+        {
+            if (File.Exists(zipPath))
+                File.Delete(zipPath);
+        }
+        catch
+        {
+            /* ignored */
+        }
     }
 }

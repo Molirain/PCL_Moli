@@ -12,7 +12,7 @@
         <StackPanel Margin="25,25,25,10">
             <ui:MyCard>
                 <StackPanel Margin="20,15,20,15">
-                    <Grid RowDefinitions="28,7,28,7,28">
+                    <Grid RowDefinitions="28,7,28,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"
                                               SharedSizeGroup="Name" />
@@ -65,15 +65,18 @@
                                    VerticalAlignment="Center"
                                    HorizontalAlignment="Left"
                                    Margin="0,0,25,0"
+                                   IsVisible="False"
                                    Text="{loc:Loc Setup.Update.MirrorChyanCdk.Label}" />
                         <ui:MyPasswordBox x:Name="TextMirrorCDK"
                                           Grid.Row="4"
                                           Grid.Column="1"
+                                          IsVisible="False"
                                           ToolTip.Tip="{loc:Loc Setup.Update.MirrorChyanCdk.ToolTip}"
                                           Text="{Binding MirrorChyanKey, Mode=TwoWay}" />
                         <ui:MyButton x:Name="BtnGetMirrorCDK"
                                      Grid.Row="4"
                                      Grid.Column="3"
+                                     IsVisible="False"
                                      ColorType="Highlight"
                                      Text="{loc:Loc Setup.Update.MirrorChyanCdk.Get}" />
                     </Grid>
@@ -93,7 +96,7 @@
                                     Height="50"
                                     HorizontalAlignment="Left"
                                     VerticalAlignment="Center"
-                                    Source="https://www.pclc.cc/img/pcl-ce/icon.webp" />
+                                    Source="avares://PCL.Launcher/Assets/Images/icon.png" />
                         <TextBlock x:Name="TextUpdateName"
                                    Grid.Row="0"
                                    Grid.Column="2"
@@ -106,7 +109,7 @@
                                    Grid.Row="2"
                                    Grid.Column="2"
                                    FontSize="14"
-                                   Text="by PCL-Community"
+                                   Text="by Molirain (PCL_Moli)"
                                    HorizontalAlignment="Left"
                                    VerticalAlignment="Top" />
                         <ui:MyButton x:Name="BtnUpdate"
