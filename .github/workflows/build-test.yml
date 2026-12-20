@@ -31,10 +31,6 @@ jobs:
             runner: windows-latest
             rid: win-x64
             platform: x64
-          - target: windows_ARM64
-            runner: windows-latest
-            rid: win-arm64
-            platform: ARM64
 
     uses: ./.github/workflows/reusable-build.yml
     with:

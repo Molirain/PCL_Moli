@@ -40,4 +40,9 @@ public static class Secrets
     /// 当前版本的 Git 提交 SHA
     /// </summary>
     public static string CommitHash { get; } = EnvironmentInterop.GetSecret("GITHUB_SHA", readEnvDebugOnly: true).ReplaceNullOrEmpty();
+
+    /// <summary>
+    /// PCL_Moli 私有仓库更新源只读 Token（仅需单仓库 Contents: Read-only 权限）
+    /// </summary>
+    public static string MoliUpdateToken { get; } = EnvironmentInterop.GetSecret("MOLI_UPDATE_TOKEN", readEnvDebugOnly: true).ReplaceNullOrEmpty();
 }

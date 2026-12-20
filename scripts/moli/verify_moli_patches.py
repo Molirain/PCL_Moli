@@ -95,6 +95,18 @@ def main() -> int:
         "updater-releases-url",
         errors,
     )
+    check_contains(
+        "PCL.Core.SourceGenerators/EnvironmentInteropGenerator.cs",
+        '"PCL_MOLI_UPDATE_TOKEN"',
+        "secret-generator-update-token",
+        errors,
+    )
+    check_contains(
+        "PCL.Core/App/Secrets.cs",
+        "MoliUpdateToken",
+        "secrets-update-token",
+        errors,
+    )
 
     if errors:
         print("[verify_moli_patches] FAILED:", file=sys.stderr)

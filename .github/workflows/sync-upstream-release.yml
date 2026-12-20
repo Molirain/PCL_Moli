@@ -141,10 +141,6 @@ jobs:
             runner: windows-latest
             rid: win-x64
             platform: x64
-          - target: windows_ARM64
-            runner: windows-latest
-            rid: win-arm64
-            platform: ARM64
 
     uses: ./.github/workflows/reusable-build.yml
     with:
@@ -189,7 +185,7 @@ jobs:
           {
             echo "## PCL_Moli v${VERSION}"
             echo ""
-            echo "- 仅构建 Windows（x64 / ARM64），已解除中国大陆下载、补全与整合包安装限制。"
+            echo "- 仅构建 Windows x64，已解除中国大陆下载、补全与整合包安装限制。"
             echo "- 启动器内自动更新源已指向 \`Molirain/PCL_Moli\`。"
           } > RELEASE_NOTES.md
 

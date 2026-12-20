@@ -80,6 +80,7 @@ jobs:
           PCL_NAID_CLIENT_SECRET: ${{ inputs.include_secrets && secrets.NAID_CLIENT_SECRET || '' }}
           PCL_LINK_SERVER_ROOT: ${{ inputs.include_secrets && secrets.LINK_SERVER_ROOTS || '' }}
           PCL_LOBBY_DEFAULT_SECRET: ${{ inputs.include_secrets && secrets.LOBBY_DEFAULT_SECRET || '' }}
+          PCL_MOLI_UPDATE_TOKEN: ${{ inputs.include_secrets && secrets.MOLI_UPDATE_TOKEN || '' }}
           PCL_GITHUB_SHA: ${{ inputs.ref || github.sha }}
         run: scripts/publish.sh "$RID" "$CONFIGURATION" dist
 

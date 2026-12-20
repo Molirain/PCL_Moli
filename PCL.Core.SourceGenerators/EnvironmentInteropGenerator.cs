@@ -20,7 +20,8 @@ public class EnvironmentInteropGenerator : IIncrementalGenerator
         "PCL_NAID_CLIENT_SECRET",
         "PCL_LINK_SERVER_ROOT",
         "PCL_LOBBY_DEFAULT_SECRET",
-        "PCL_GITHUB_SHA"
+        "PCL_GITHUB_SHA",
+        "PCL_MOLI_UPDATE_TOKEN"
     ];
 
     public void Initialize(IncrementalGeneratorInitializationContext context)

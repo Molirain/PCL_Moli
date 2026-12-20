@@ -51,10 +51,6 @@ jobs:
             runner: windows-latest
             rid: win-x64
             platform: x64
-          - target: windows_ARM64
-            runner: windows-latest
-            rid: win-arm64
-            platform: ARM64
 
     uses: ./.github/workflows/reusable-build.yml
     with:
@@ -98,7 +94,7 @@ jobs:
           cat <<EOF > RELEASE_NOTES.md
           ## PCL_Moli v${{ inputs.version }}
 
-          - 基于上游 `PCL-Community/PCL-CE` 构建（仅 Windows x64 / ARM64）。
+          - 基于上游 `PCL-Community/PCL-CE` 构建（仅 Windows x64）。
           - 已移除中国大陆地区下载、补全与整合包安装限制。
           - 应用内更新源已重定向至 \`Molirain/PCL_Moli\`。
           EOF
