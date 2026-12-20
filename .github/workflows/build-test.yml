@@ -1,3 +1,4 @@
+# Windows-only CI build and test workflow for PCL_Moli
 name: Build (CI - Windows)
 
 permissions:
